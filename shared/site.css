@@ -5,3 +5,13 @@
 @media(max-width:600px){.hero{grid-template-columns:1fr;padding:35px 0;gap:30px}.hero h1{font-size:48px}.cast{max-width:420px;margin-bottom:20px}.cast-card img{height:110px}.game-grid{grid-template-columns:1fr}.section-heading{align-items:start;flex-direction:column}.search,.search input{width:100%}.topbar{gap:10px;padding:14px 18px}.topbar nav{gap:12px;font-size:12px}.brand{font-size:17px}.home{padding:0 20px}.hero-stats{gap:20px}.section-heading h2{font-size:27px}.card-art{aspect-ratio:2.1}.site-footer{flex-direction:column;gap:5px}.article{padding:20px 18px 50px}.article h1{font-size:25px}.article p,.article li{font-size:15px}.player-bar{gap:9px;padding:7px 10px}.player-bar h1{font-size:13px}.player-controls{width:100%;justify-content:space-between}.player-controls button{font-size:12px}.dialog-actions{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.game-card{transition:none}.game-card:hover{transform:none}}
 @media print{body{background:white;color:black}.topbar,.guide-hero,.skip,footer{display:none}.article{max-width:none;padding:0}.article h1,.article h2,.article h3,.article p,.article li,.article a,td,th{color:black}th,tr:nth-child(2n){background:white}table{font-size:10pt}.table-wrap{overflow:visible}h2,h3{break-after:avoid}tr{break-inside:avoid}}
+
+/* Reader palette shared with the arcade lobby. */
+:root { --bg: #14131e; --surface: #1e1c29; --line: #393545; --accent: #c2fc72; --gold: #d0baff; }
+.article .table-wrap { border-color: #494152; }
+.article th { background: #292434; }
+.article tr:nth-child(2n) { background: #211d2a; }
+.article h2 { border-left: 4px solid var(--accent); padding-left: 12px; }
+.embedded-guide .topbar, .embedded-guide .article footer, .embedded-guide .article section > p:has(span:first-child) { display: none; }
+.embedded-guide .article { padding-top: 0; }
+.embedded-guide .guide-logo { max-height: 95px; }

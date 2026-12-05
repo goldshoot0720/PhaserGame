@@ -5,7 +5,7 @@ const path = require('node:path');
 let server;
 app.whenReady().then(() => {
   const root = path.join(__dirname, 'site');
-  const mime = { '.html':'text/html', '.js':'text/javascript', '.json':'application/json', '.css':'text/css', '.png':'image/png', '.jpg':'image/jpeg', '.mp3':'audio/mpeg', '.md':'text/plain; charset=utf-8', '.ts':'text/plain; charset=utf-8' };
+  const mime = { '.html':'text/html', '.js':'text/javascript', '.json':'application/json', '.css':'text/css', '.webp':'image/webp', '.png':'image/png', '.jpg':'image/jpeg', '.mp3':'audio/mpeg', '.md':'text/plain; charset=utf-8', '.ts':'text/plain; charset=utf-8' };
   server = http.createServer((req,res) => {
     try {
       const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);

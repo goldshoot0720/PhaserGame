@@ -47,6 +47,11 @@ try {
       // Game state field names are from each game's authored scene, not engine internals.
       const expected = {1:['gs'],2:['ps'],3:['karts'],4:['hero'],5:['fight'],6:['b'],7:['ps'],8:['b','battle'],9:['b','board','ps'],10:['tanks'],11:['pilot'],12:['ps','actors']}[id];
       assert.ok(expected.some(k => result.play.fields.includes(k)), `Game${id} did not enter gameplay: ${result.play.fields}`);
+      result.challengeValue = await page.evaluate(async id => {
+        const { challenges } = await import('/shared/challenges.js');
+        return challenges[id].read(game.scene);
+      }, id);
+      assert.ok(Number.isFinite(result.challengeValue), 'live gameplay must expose the challenge statistic');
       const input = await context.newCDPSession(page);
       const right = await page.locator('#moe-touch button[data-code="KeyD"]').boundingBox();
       const action = await page.locator('#moe-touch .actions button').first().boundingBox();

@@ -37,7 +37,7 @@ public class MainActivity extends Activity {
         if (name == null || name.contains("..")) return response(403, "Forbidden");
         if (name.endsWith("/")) name += "index.html";
         try {
-          String type = name.endsWith(".js") || name.endsWith(".mjs") ? "text/javascript" : name.endsWith(".html") ? "text/html" : name.endsWith(".css") ? "text/css" : (name.endsWith(".md") || name.endsWith(".ts")) ? "text/plain" : name.endsWith(".json") ? "application/json" : name.endsWith(".png") ? "image/png" : name.endsWith(".jpg") ? "image/jpeg" : name.endsWith(".mp3") ? "audio/mpeg" : "application/octet-stream";
+          String type = name.endsWith(".js") || name.endsWith(".mjs") ? "text/javascript" : name.endsWith(".html") ? "text/html" : name.endsWith(".css") ? "text/css" : (name.endsWith(".md") || name.endsWith(".ts")) ? "text/plain" : name.endsWith(".json") ? "application/json" : name.endsWith(".webp") ? "image/webp" : name.endsWith(".png") ? "image/png" : name.endsWith(".jpg") ? "image/jpeg" : name.endsWith(".mp3") ? "audio/mpeg" : "application/octet-stream";
           return new WebResourceResponse(type, "UTF-8", 200, "OK", Collections.singletonMap("Cache-Control", "public, max-age=3600"), getAssets().open("site" + name));
         } catch (IOException error) { return response(404, "Not Found"); }
       }

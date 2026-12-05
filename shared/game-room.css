@@ -1,0 +1,60 @@
+.player-page { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.player-bar { display: flex; align-items: center; gap: 16px; padding: 9px 18px; background: #191824; border-bottom: 1px solid var(--line); }
+.player-bar .back { color: var(--lime); font-size: 13px; font-weight: 750; white-space: nowrap; }
+.player-bar h1 { font-size: 17px; margin: 0; padding-left: 16px; border-left: 1px solid var(--line); }
+.player-controls { margin-left: auto; display: flex; gap: 6px; }
+.player-page button { background: #282633; border: 1px solid #484454; color: var(--white); font-size: 13px; padding: 7px 12px; border-radius: 4px; }
+.player-page button:hover { border-color: var(--lavender); }
+.player-page button:disabled { opacity: .45; cursor: wait; }
+.player-page .solid { color: #172114; background: var(--lime); }
+.player-stage { flex: 1; min-height: 0; position: relative; background: #10162a; }
+#game-frame, #guide-frame { display: block; width: 100%; height: 100%; border: 0; }
+#player-status, #award { position: absolute; left: 50%; transform: translateX(-50%); border: 1px solid #62566e; color: var(--white); background: #211c30f5; border-radius: 8px; padding: 12px 19px; font-size: 14px; text-align: center; pointer-events: none; }
+#player-status { top: 38%; width: max-content; max-width: 90%; }
+#award { top: 12px; background: #222e1af5; border-color: #b4f175; color: #dbffab; font-weight: 750; }
+.mission-bar { display: flex; align-items: center; gap: 10px; background: #1c1a27; border-top: 1px solid var(--line); padding: 8px 18px; font-size: 12px; }
+.mission-bar i { color: #ffd37f; }
+.mission-bar > span { color: var(--muted); }
+.mission-bar .best { margin-left: auto; color: var(--lime); }
+.player-page dialog { background: #1c1a27; color: var(--white); border: 1px solid #514a61; border-radius: 10px; width: min(450px,92%); max-height: 90dvh; padding: 22px; }
+.player-page dialog::backdrop { background: #060610bd; }
+.player-page dialog h2 { margin: 0; font-size: 21px; }
+.player-page dialog p { color: var(--muted); line-height: 1.6; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+#help-dialog { width: min(1000px,95%); height: min(780px,90dvh); padding: 0; }
+#help-dialog[open] { display: flex; flex-direction: column; }
+.dialog-heading { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+#guide-frame { flex: 1; min-height: 0; }
+@media(max-width: 720px) {
+  .player-bar { flex-wrap: wrap; gap: 5px 11px; padding: 5px 10px; }
+  .player-bar h1 { font-size: 14px; padding-left: 10px; }
+  .player-controls { width: 100%; }
+  .player-controls button { flex: 1; padding-inline: 5px; }
+  .mission-bar { padding: 6px 9px; gap: 4px 7px; flex-wrap: wrap; font-size: 11px; }
+}
+@media(pointer: coarse) { .player-page button, .player-bar .back { min-height: 44px; } .player-bar .back { display: inline-flex; align-items: center; } }
+@media(orientation: landscape) and (max-height: 560px) {
+  .player-bar { padding: 0 8px; flex-wrap: nowrap; gap: 8px; }
+  .player-bar h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .player-controls { width: auto; flex: none; }
+  .player-controls button { padding-inline: 8px; }
+  .mission-bar { padding: 3px 10px; }
+}
+.mission-bar .run-clock { color: #151d11; background: var(--lime); padding: 2px 7px; border-radius: 3px; font-weight: 750; }
+#result-dialog > i { color: #ffd37f; font-size: 24px; margin-bottom: 10px; }
+.dialog-actions a { align-self: center; color: var(--lavender); font-size: 14px; }
+.brief { position: absolute; inset: 0; overflow: auto; display: grid; place-items: center; padding: 18px; background: #111019; }
+.brief-card { width: min(100%, 730px); background: #211d2b; border-radius: 12px; border: 1px solid #51475f; overflow: clip; }
+.brief-card > img { width: 100%; aspect-ratio: 3.2; object-fit: cover; display: block; }
+.brief-copy { padding: clamp(14px, 2.8vw, 30px); }
+.brief-copy h2 { margin: 4px 0 8px; font-size: clamp(22px, 3vw, 33px); }
+.brief-copy p { margin: 6px 0; line-height: 1.5; }
+#brief-tip, #brief-tiers { color: var(--muted); font-size: 14px; }
+#brief-tiers { color: #f3d29a; margin: 14px 0; }
+@media (orientation:landscape) and (max-height:560px) {
+  .brief { padding: 8px; }
+  .brief-card { display: grid; grid-template-columns: 33% 1fr; }
+  .brief-card > img { height: 100%; }
+  .brief-copy { padding: 10px 15px; }
+}
+.result-pin { width: 92px; height: 92px; margin-bottom: 12px; }

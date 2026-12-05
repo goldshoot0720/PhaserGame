@@ -2,6 +2,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { build } from './build-local.mjs';
 import { localGames } from './local-games.mjs';
+import { challengeTrack } from '../shared/challenges.js';
 await build();
 const catalog = JSON.parse(await readFile(new URL('../shared/catalog.json', import.meta.url), 'utf8'));
 const assets = new Map(catalog.flatMap(g => g.assets).map(a => [a.file, a]));
@@ -33,4 +34,16 @@ for (const game of catalog) {
   const cloud = await readFile(`Game${game.id}/cloud/src/mobile.ts`,'utf8');
   if (cloud !== await readFile('shared/mobile-cloud.ts','utf8')) throw Error(`Game${game.id} mobile module drift`);
 }
+const arcadeAssets = new Set(['lobby.webp', 'wordmark.png', 'alien.png', 'lobby-theme.mp3', 'medal-bronze.mp3', 'medal-silver.mp3', 'medal-gold.mp3']);
+for (const { id } of catalog) {
+  for (const kind of ['game', 'scene', 'pin']) arcadeAssets.add(kind + '-' + id + '.webp');
+  arcadeAssets.add(challengeTrack(id) + '.mp3');
+}
+for (const name of arcadeAssets) {
+  const data = await readFile('shared/arcade/' + name);
+  if (data.length < 100 || (name.endsWith('.webp') && data.toString('ascii', 8, 12) !== 'WEBP')) {
+    throw Error('Invalid arcade asset: ' + name);
+  }
+}
+console.log('ARCADE_OK:', arcadeAssets.size, 'offline lobby, challenge and audio assets');
 console.log('COLLECTION_OK: 12 licensed packages, matching hashes, guides and mobile controls');

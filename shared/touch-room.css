@@ -1,0 +1,15 @@
+/* The game's own pad still owns pointer capture, layout and simultaneous input. */
+html.arcade-touch body {
+  background: linear-gradient(180deg, #12111ced, #191725d9 50%, #171522f2), var(--arena-art) center / cover no-repeat !important;
+}
+html.arcade-touch #game { outline: 1px solid #ac9dc755; box-shadow: 0 8px 24px #08060b9c; }
+html.arcade-touch #moe-touch button {
+  color: #faf4ff; background: #2c2839f5; border: 1px solid #756883;
+  border-radius: 8px; box-shadow: inset 0 1px #ffffff1a, 0 2px #100d17; font-weight: 700;
+}
+html.arcade-touch #moe-touch .move button { color: #d1c3ff; font-weight: 900; font-size: 16px; }
+html.arcade-touch #moe-touch .actions button:first-child { background: #354529f5; color: #e0ffb9; border-color: #8aa76c; }
+html.arcade-touch #moe-touch button.held, html.arcade-touch #moe-touch .pad.held { color: #152115; background: #c2fc72; border-color: #edffd6; }
+html.arcade-touch #moe-touch .pad { border-color: #bb9fe7; background: #34283fe8; color: #f5deff; }
+html.arcade-touch #moe-touch .notice { color: #ddd3e8; text-shadow: 0 1px 3px #10091d; }
+html.arcade-embedded #moe-touch .bar button:not([data-code]) { display: none; }

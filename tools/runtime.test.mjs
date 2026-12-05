@@ -42,3 +42,35 @@ test('input coordinates include canvas scale and camera offset; blur releases he
     input.destroy(); window.dispatchEvent(key); assert.equal(input.codes.size, 0);
   } finally { input.destroy(); Object.assign(globalThis, saved); }
 });
+
+import { TimedRun, challenges, earnedCount } from '../shared/challenges.js';
+
+test('timed challenges count gameplay, ignore menus and pauses, and settle once', () => {
+  const run = new TimedRun(2);
+  run.tick(0, undefined, false);
+  run.tick(8000, 0, false);
+  run.tick(8500, 1, false);
+  run.tick(8600, 1, true);
+  run.tick(30000, 1, false);
+  assert.equal(run.remaining, 1.5);
+  run.tick(31500, 2, false);
+  assert.equal(run.finished, true);
+  run.tick(32000, 5, false);
+  assert.equal(run.peak, 2);
+  const short = new TimedRun(90);
+  short.tick(0, 3, false);
+  short.tick(1000, undefined, false);
+  assert.equal(short.finished, true);
+  assert.equal(short.peak, 3);
+});
+
+test('all twelve challenges have three reachable tiers and ignore empty scenes', () => {
+  assert.equal(Object.keys(challenges).length, 12);
+  for (const [id, mission] of Object.entries(challenges)) {
+    assert.equal(mission.read({}), undefined);
+    assert.equal(earnedCount(id, 0), 0);
+    mission.targets.forEach((value, i) => assert.equal(earnedCount(id, value), i + 1));
+  }
+  assert.equal(challenges[12].read({ balloons: [{ owner: 2 }, { owner: 0 }] }), 1);
+  assert.equal(challenges[1].read({ gs: { hits: { away: 5, home: 1 } } }), 1);
+});
