@@ -52,8 +52,8 @@ test('timed challenges count gameplay, ignore menus and pauses, and settle once'
   run.tick(8500, 1, false);
   run.tick(8600, 1, true);
   run.tick(30000, 1, false);
-  assert.equal(run.remaining, 1.5);
-  run.tick(31500, 2, false);
+  assert.equal(run.remaining, 1.4);
+  run.tick(31400, 2, false);
   assert.equal(run.finished, true);
   run.tick(32000, 5, false);
   assert.equal(run.peak, 2);
@@ -62,6 +62,35 @@ test('timed challenges count gameplay, ignore menus and pauses, and settle once'
   short.tick(1000, undefined, false);
   assert.equal(short.finished, true);
   assert.equal(short.peak, 3);
+});
+
+test('a late frame or a late pause cannot promote a challenge score after the deadline', () => {
+  for (const pauseAfterDeadline of [false, true]) {
+    const run = new TimedRun(2);
+    run.tick(1000, 1, false);
+    if (pauseAfterDeadline) run.pause(3100);
+    run.tick(3500, 3, false);
+    assert.equal(run.remaining, 0);
+    assert.equal(run.finished, true);
+    assert.equal(run.peak, 1);
+  }
+});
+
+test('pausing between frames charges active time only once and ignores scores while suspended', () => {
+  const run = new TimedRun(2);
+  run.tick(100, 1, false);
+  run.pause(350);
+  run.pause(500);
+  run.tick(12000, 5, true);
+  assert.equal(run.peak, 1);
+  run.tick(15000, 1, false);
+  assert.equal(run.remaining, 1.75);
+  run.tick(15900, 2, false);
+  run.tick(16000, 1, false);
+  assert.equal(run.peak, 2);
+  run.tick(16250, undefined, false);
+  assert.equal(run.finished, true);
+  assert.equal(run.remaining, 0.5);
 });
 
 test('all twelve challenges have three reachable tiers and ignore empty scenes', () => {

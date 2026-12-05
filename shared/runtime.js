@@ -7,10 +7,18 @@ let best = bestScore(id);
 const timed = mission && parent !== window && new URLSearchParams(location.search).get('mode') === 'timed'
   ? new TimedRun(challengeSeconds[id]) : null;
 let lastSecond;
-function stopClock() { if (timed) timed.last = null; }
-document.addEventListener('visibilitychange', stopClock);
+let timerWarningPlayed = false;
+function stopClock() { timed?.pause(performance.now()); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopClock(); });
 let previousMuted;
-let medalSound;
+let cueSound;
+
+function playCue(name, volume) {
+  cueSound?.pause();
+  cueSound = new Audio('../../shared/arcade/' + name + '.mp3');
+  cueSound.volume = volume;
+  cueSound.play().catch(() => {});
+}
 
 function send(type, extra = {}) {
   if (parent !== window) parent.postMessage({ type, ...extra }, location.origin);
@@ -33,7 +41,7 @@ function state(g) {
 function syncMute(muted) {
   if (muted === previousMuted) return;
   previousMuted = muted;
-  if (medalSound) medalSound.muted = muted;
+  if (cueSound) cueSound.muted = muted;
   try { localStorage.setItem('moe-muted', muted ? '1' : '0'); } catch {}
   const button = document.querySelector('#moe-touch .bar button:last-child');
   if (button) button.textContent = muted ? '開聲音' : '靜音';
@@ -43,7 +51,7 @@ addEventListener('message', ({ source, origin, data }) => {
   if (source !== parent || origin !== location.origin || !g?.sound) return;
   switch (data?.type) {
     case 'collection:pause': stopClock(); g.pause(); break;
-    case 'collection:resume': g.resume(); break;
+    case 'collection:resume': if (!timed?.finished && !document.hidden) g.resume(); break;
     case 'collection:mute':
       if (Boolean(g.sound.muted) !== data.muted) g.sound.toggleMute();
       break;
@@ -97,38 +105,43 @@ try {
     }
   }, 150);
   function observeScene(now) {
+    if (timed?.finished) return;
     if (mission && game.scene) {
       const value = mission.read(game.scene);
-      if (Number.isFinite(value) && value > best) {
-        const level = earnedCount(id, value);
-        if (level > earnedCount(id, best) && !game.sound.muted) {
-          medalSound?.pause();
-          const name = ['bronze', 'silver', 'gold'][level - 1];
-          medalSound = new Audio('../../shared/arcade/medal-' + name + '.mp3');
-          medalSound.volume = 0.45;
-          medalSound.play().catch(() => {});
-        }
-        best = value;
-        saveBest(id, value);
-        send('collection:record', { value });
-      }
-      if (timed && !timed.finished) {
-        if (!timed.started && Number.isFinite(value) && !game.paused && !document.hidden) {
+      if (timed) {
+        const previousPeak = timed.peak;
+        const hadStarted = timed.started;
+        const paused = document.hidden || game.paused || game.scene.paused === true;
+        timed.tick(now, value, paused);
+        if (!hadStarted && timed.started) {
           game.sound.music('../../shared/arcade/' + challengeTrack(id) + '.mp3', { loop: true, volume: 0.25 });
         }
-        timed.tick(now, value, document.hidden || game.paused || game.scene.paused === true);
         const seconds = Math.ceil(timed.remaining);
-        if (timed.started && seconds !== lastSecond) {
+        if (!timerWarningPlayed && timed.started && !timed.finished && !paused && seconds > 0 && seconds <= 10) {
+          timerWarningPlayed = true;
+          if (!game.sound.muted) playCue('timer-warning', 0.35);
+        }
+        if (timed.started && (seconds !== lastSecond || timed.peak !== previousPeak)) {
           lastSecond = seconds;
-          send('collection:clock', { seconds });
+          send('collection:clock', { seconds, score: timed.peak });
         }
-        if (timed.finished) {
-          game.sound.stopMusic({ fadeOut: 0.25 });
-          game.pause();
-          const recordKey = 'timed-' + id;
-          saveBest(recordKey, timed.peak);
-          send('collection:finished', { score: timed.peak, best: bestScore(recordKey) });
+      }
+      const score = timed ? timed.peak : value;
+      if (Number.isFinite(score) && score > best) {
+        const level = earnedCount(id, score);
+        if (level > earnedCount(id, best) && !game.sound.muted) {
+          const name = ['bronze', 'silver', 'gold'][level - 1];
+          playCue('medal-' + name, 0.45);
         }
+        best = score;
+        saveBest(id, score);
+        send('collection:record', { value: score });
+      }
+      if (timed?.finished) {
+        game.sound.stopMusic({ fadeOut: 0.25 });
+        game.pause();
+        send('collection:finished', { score: timed.peak, expired: timed.remaining === 0 });
+        return;
       }
     }
     requestAnimationFrame(observeScene);

@@ -1,8 +1,8 @@
-import { bestScore, challenges, challengeSeconds, challengeTips, earnedCount, medals } from './challenges.js';
+import { bestScore, challenges, challengeSeconds, challengeTips, earnedCount, medals, saveBest } from './challenges.js';
 import { mountIcons } from './arcade-icons.js';
 
 const el = id => document.getElementById(id);
-const frame = el('game-frame');
+let frame = el('game-frame');
 const status = el('player-status');
 const help = el('help-dialog');
 const restart = el('restart-dialog');
@@ -16,6 +16,8 @@ let paused = false;
 let muted = false;
 let resumeAfterDialog = false;
 let best = bestScore(id);
+let runScore = 0;
+let gameUrl;
 let awardTimer;
 let noticeTimer;
 
@@ -43,10 +45,27 @@ function closeDialog() {
   if (resumeAfterDialog && !document.hidden && !result.open) setPaused(false);
   resumeAfterDialog = false;
 }
+function nextMedal(score) {
+  const level = earnedCount(id, score);
+  return level === medals.length ? '已達金章' :
+    '距' + medals[level] + '還差 ' + (mission.targets[level] - score) + ' ' + mission.unit;
+}
 function showMission() {
-  const level = earnedCount(id, best);
   el('mission-bar').hidden = false;
   el('mission-title').textContent = mission.title;
+  if (timed) {
+    el('run-current').hidden = el('run-progress').hidden = false;
+    el('run-current').textContent = '本次最高 ' + runScore + ' ' + mission.unit;
+    const level = earnedCount(id, runScore);
+    const progress = el('run-progress');
+    progress.max = mission.targets[Math.min(level, medals.length - 1)];
+    progress.value = Math.min(runScore, progress.max);
+    el('mission-target').textContent = nextMedal(runScore);
+    progress.setAttribute('aria-valuetext', el('run-current').textContent + '，' + el('mission-target').textContent);
+    el('mission-best').textContent = '限時最佳 ' + bestScore('timed-' + id) + ' ' + mission.unit;
+    return;
+  }
+  const level = earnedCount(id, best);
   el('mission-target').textContent = level === 3 ? '銅、銀、金章全數達成' :
     medals[level] + '目標 · ' + mission.goal + ' ' + mission.targets[level] + ' ' + mission.unit;
   el('mission-best').textContent = '最佳 ' + best + ' ' + mission.unit;
@@ -55,11 +74,13 @@ function updateScore(value) {
   if (!mission || !Number.isFinite(value) || value <= best) return;
   const priorLevel = earnedCount(id, best);
   best = value;
-  showMission();
+  saveBest(id, value);
+  if (!timed) showMission();
   const level = earnedCount(id, best);
   if (level > priorLevel) {
     el('award').hidden = false;
     el('award').textContent = '★ ' + mission.title + ' · ' + medals[level - 1] + '解鎖！';
+    el('run-announcement').textContent = el('award').textContent;
     clearTimeout(awardTimer);
     awardTimer = setTimeout(() => { el('award').hidden = true; }, 3200);
   }
@@ -83,13 +104,7 @@ el('cancel-restart').onclick = () => restart.close();
 el('confirm-restart').onclick = () => {
   resumeAfterDialog = false;
   restart.close();
-  ready = paused = false;
-  el('pause').disabled = el('mute').disabled = true;
-  updateButtons();
-  el('award').hidden = true;
-  status.hidden = false;
-  status.textContent = '正在重新載入…';
-  frame.contentWindow.location.reload();
+  launchGame();
 };
 el('fullscreen').onclick = async () => {
   try {
@@ -104,7 +119,12 @@ el('fullscreen').onclick = async () => {
   }
 };
 document.addEventListener('fullscreenchange', () => { el('fullscreen').textContent = document.fullscreenElement ? '退出全螢幕' : '全螢幕'; });
-document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    resumeAfterDialog = false;
+    setPaused(true);
+  }
+});
 window.addEventListener('message', ({ source, origin, data }) => {
   if (source !== frame.contentWindow || origin !== location.origin) return;
   if (data?.type === 'collection:ready') {
@@ -114,7 +134,10 @@ window.addEventListener('message', ({ source, origin, data }) => {
     status.hidden = true;
     el('pause').disabled = el('mute').disabled = false;
     updateButtons();
-    if (help.open || restart.open || document.hidden) setPaused(true);
+    if (help.open || restart.open || document.hidden) {
+      resumeAfterDialog = !paused && !document.hidden;
+      setPaused(true);
+    }
     else frame.contentWindow.focus();
   } else if (data?.type === 'collection:error') {
     clearTimeout(noticeTimer);
@@ -124,16 +147,35 @@ window.addEventListener('message', ({ source, origin, data }) => {
     paused = data.paused;
     muted = data.muted;
     updateButtons();
-  } else if (timed && data?.type === 'collection:clock') {
-    el('run-clock').textContent = '限時 ' + data.seconds + ' 秒';
-  } else if (timed && data?.type === 'collection:finished' && !result.open) {
+  } else if (timed && ready && data?.type === 'collection:clock' && !result.open) {
+    const clock = el('run-clock');
+    const low = data.seconds > 0 && data.seconds <= 10;
+    if (low && !clock.classList.contains('low-time')) {
+      el('run-announcement').textContent = '挑戰剩餘 ' + data.seconds + ' 秒';
+    }
+    clock.classList.toggle('low-time', low);
+    clock.textContent = (low ? '最後 ' : '剩餘 ') + data.seconds + ' 秒';
+    if (runScore !== data.score) {
+      runScore = data.score;
+      showMission();
+    }
+  } else if (timed && ready && data?.type === 'collection:finished' && !result.open) {
+    const key = 'timed-' + id;
+    const priorBest = bestScore(key);
+    saveBest(key, data.score);
+    runScore = data.score;
+    showMission();
     const level = earnedCount(id, data.score);
     const pin = el('result-pin');
     pin.src = 'shared/arcade/pin-' + id + '.webp';
     pin.dataset.level = level;
-    el('run-clock').textContent = '挑戰結束';
+    el('run-clock').classList.remove('low-time');
+    el('run-clock').textContent = data.expired ? '時間到' : '對局結束';
+    el('result-title').textContent = data.expired ? '時間到！挑戰結算' : '對局結束・挑戰結算';
     el('result-summary').textContent = mission.title + ' · 本次 ' + data.score + ' ' + mission.unit + (level ? ' · ' + medals[level - 1] : '');
-    el('result-record').textContent = '限時最佳 ' + data.best + ' ' + mission.unit;
+    const comparison = data.score > priorBest ? '刷新紀錄' : (data.score > 0 && data.score === priorBest ? '追平紀錄' : '');
+    el('result-record').textContent = (comparison ? comparison + ' · ' : '') + '限時最佳 ' + bestScore(key) + ' ' + mission.unit;
+    el('result-next').textContent = nextMedal(runScore);
     if (help.open) help.close();
     if (restart.open) restart.close();
     resumeAfterDialog = false;
@@ -143,8 +185,42 @@ window.addEventListener('message', ({ source, origin, data }) => {
     updateScore(data.value);
   }
 });
+function resetRunHud() {
+  runScore = 0;
+  const clock = el('run-clock');
+  clock.hidden = false;
+  clock.classList.remove('low-time');
+  clock.textContent = '限時 ' + challengeSeconds[id] + ' 秒 · 等待開局';
+}
+function launchGame() {
+  ready = false;
+  paused = false;
+  resumeAfterDialog = false;
+  clearTimeout(awardTimer);
+  clearTimeout(noticeTimer);
+  el('run-announcement').textContent = '';
+  el('award').hidden = true;
+  el('pause').disabled = el('mute').disabled = true;
+  el('restart').disabled = false;
+  updateButtons();
+  if (result.open) result.close();
+  if (timed) resetRunHud();
+  showMission();
+  el('brief').hidden = true;
+  status.hidden = false;
+  status.textContent = '正在載入遊戲…';
+  // A fresh WindowProxy prevents late messages from the previous run updating this one.
+  if (frame.hasAttribute('src')) {
+    const nextFrame = frame.cloneNode(false);
+    nextFrame.removeAttribute('src');
+    frame.replaceWith(nextFrame);
+    frame = nextFrame;
+  }
+  frame.hidden = false;
+  frame.src = gameUrl;
+}
 result.addEventListener('cancel', event => event.preventDefault());
-el('retry-run').onclick = () => location.reload();
+el('retry-run').onclick = launchGame;
 mountIcons();
 try {
   const response = await fetch('shared/catalog.json');
@@ -159,10 +235,9 @@ try {
   if (params.has('webgl')) options.set('webgl', '');
   if (timed) {
     options.set('mode', 'timed');
-    el('run-clock').hidden = false;
-    el('run-clock').textContent = '限時 ' + challengeSeconds[id] + ' 秒 · 等待開局';
+    resetRunHud();
   }
-  const gameUrl = 'Game' + id + '/complete/index.html' + (options.size ? '?' + options : '');
+  gameUrl = 'Game' + id + '/complete/index.html' + (options.size ? '?' + options : '');
   if (timed) {
     const sceneArt = 'shared/arcade/scene-' + id + '.webp';
     el('brief-image').src = sceneArt;
@@ -174,12 +249,6 @@ try {
     status.hidden = true;
     frame.hidden = true;
     el('restart').disabled = true;
-    el('begin-run').onclick = () => {
-      el('brief').hidden = true;
-      frame.hidden = false;
-      status.hidden = false;
-      el('restart').disabled = false;
-      frame.src = gameUrl;
-    };
-  } else frame.src = gameUrl;
+    el('begin-run').onclick = launchGame;
+  } else launchGame();
 } catch (e) { status.textContent = e.message; }

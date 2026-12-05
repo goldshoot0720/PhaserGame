@@ -35,15 +35,18 @@
         </div>
       </div>
     </section>
-    <div id="award" role="status" hidden></div>
+    <div id="award" aria-hidden="true" hidden></div>
+    <span class="sr-only" id="run-announcement" role="status"></span>
   </main>
   <aside class="mission-bar" id="mission-bar" aria-label="挑戰進度" hidden>
-    <span class="run-clock" id="run-clock" hidden></span><i data-icon="trophy"></i><strong id="mission-title"></strong>
+    <span class="run-clock" id="run-clock" role="timer" hidden></span><i data-icon="trophy"></i><strong id="mission-title"></strong>
+    <span id="run-current" hidden></span>
+    <progress id="run-progress" aria-label="本次徽章進度" hidden></progress>
     <span id="mission-target"></span><span class="best" id="mission-best"></span>
   </aside>
   <dialog id="result-dialog" aria-labelledby="result-title">
     <img class="result-pin" id="result-pin" alt=""><h2 id="result-title">限時挑戰結算</h2>
-    <p id="result-summary"></p><p id="result-record"></p>
+    <p id="result-summary"></p><p id="result-record"></p><p id="result-next"></p>
     <div class="dialog-actions"><a class="back" href="index.html#missions">返回挑戰手冊</a><button class="solid" id="retry-run">再挑戰一次</button></div>
   </dialog>
   <dialog id="help-dialog" aria-labelledby="help-title">

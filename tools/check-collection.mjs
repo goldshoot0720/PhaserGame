@@ -34,7 +34,7 @@ for (const game of catalog) {
   const cloud = await readFile(`Game${game.id}/cloud/src/mobile.ts`,'utf8');
   if (cloud !== await readFile('shared/mobile-cloud.ts','utf8')) throw Error(`Game${game.id} mobile module drift`);
 }
-const arcadeAssets = new Set(['lobby.webp', 'wordmark.png', 'alien.png', 'lobby-theme.mp3', 'medal-bronze.mp3', 'medal-silver.mp3', 'medal-gold.mp3']);
+const arcadeAssets = new Set(['lobby.webp', 'wordmark.png', 'alien.png', 'lobby-theme.mp3', 'medal-bronze.mp3', 'medal-silver.mp3', 'medal-gold.mp3', 'timer-warning.mp3']);
 for (const { id } of catalog) {
   for (const kind of ['game', 'scene', 'pin']) arcadeAssets.add(kind + '-' + id + '.webp');
   arcadeAssets.add(challengeTrack(id) + '.mp3');

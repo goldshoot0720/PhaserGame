@@ -12,6 +12,7 @@
     "check:local": "node tools/check-local.mjs",
     "sync:mobile": "node tools/sync-mobile.mjs",
     "verify:mobile": "node tools/verify-mobile.mjs",
+    "verify:timed": "node tools/verify-timed.mjs",
     "release:stage": "node tools/stage-release.mjs",
     "release:android": "node tools/stage-release.mjs && python3 tools/build-android.py",
     "release:windows": "node tools/stage-release.mjs && node tools/stage-windows.mjs && npm run package --prefix packaging/windows"

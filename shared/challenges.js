@@ -58,23 +58,36 @@ export const challengeTrack = id => {
 
 export class TimedRun {
   constructor(seconds) {
-    this.remaining = seconds;
+    this.remainingMs = seconds * 1000;
+    this.deadline = null;
     this.peak = 0;
     this.started = false;
     this.finished = false;
-    this.last = null;
   }
+
+  get remaining() { return this.remainingMs / 1000; }
+
+  pause(now) {
+    if (this.deadline !== null) this.remainingMs = Math.max(0, this.deadline - now);
+    this.deadline = null;
+  }
+
   tick(now, value, paused) {
     if (this.finished) return;
-    if (paused) { this.last = null; return; }
+    if (paused) {
+      this.pause(now);
+      this.finished = this.started && this.remainingMs === 0;
+      return;
+    }
+    if (this.deadline !== null) this.remainingMs = Math.max(0, this.deadline - now);
     if (!Number.isFinite(value)) {
-      if (this.started) this.finished = true;
+      this.finished = this.started;
       return;
     }
     this.started = true;
-    if (this.last !== null) this.remaining = Math.max(0, this.remaining - (now - this.last) / 1000);
-    this.last = now;
-    this.peak = Math.max(this.peak, value);
-    this.finished = this.remaining <= 0;
+    // Score an observation on the deadline, but never a later frame or an expired pause.
+    if (this.remainingMs > 0 || this.deadline === now) this.peak = Math.max(this.peak, value);
+    this.deadline ??= now + this.remainingMs;
+    this.finished = this.remainingMs === 0;
   }
 }
